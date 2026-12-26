@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>偽 3D 像素操場卡丁車：台灣校園大獎賽</title>
+  <meta name="description" content="真正 Sprite-Stacking 偽 3D 360° 旋轉像素賽車！12 大台灣主題賽道 ＋ 無盡隨機賽道產生器 ＋ 8 台 360° 旋轉偽 3D 扭蛋賽車 ＋ 6 種校園道具！" />
+  <meta name="theme-color" content="#0B1120" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部街機導覽列 -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="操場卡丁車圖示" class="brand-icon" />
+        <div class="brand-text">
+          <h1>偽 3D 像素操場卡丁車：台灣校園大獎賽</h1>
+          <p class="brand-sub">真正 Sprite-Stacking 360° 體素旋轉 × 12 大台灣賽道＋無盡隨機模式 × 甩尾噴火道具戰！</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-gold btn-sm" id="btn-open-garage">🏎️ <span class="hide-sm">360°車庫＆扭蛋</span> (<span id="top-coins">80</span>🪙)</button>
+        <button type="button" class="btn btn-sky btn-sm" id="btn-open-upgrades">🔧 <span class="hide-sm">改裝＆成就</span></button>
+        <button type="button" class="btn btn-sm" id="btn-open-lb">🏆 <span class="hide-sm">車神榜</span></button>
+        <button type="button" class="btn btn-sm" id="btn-toggle-audio" aria-label="切換音效與音樂">🔊</button>
+      </div>
+    </header>
+
+    <!-- 主街機雙欄：左＝偽 3D 賽道舞台與方向盤，右＝3 大盃賽 12 關＋無盡隨機模式 -->
+    <main class="arcade-layout">
+      <section class="cabinet-card">
+        <!-- 即時賽況 HUD -->
+        <div class="hud-grid">
+          <div class="hud-pill">
+            <span class="hud-lbl" id="hud-track-lbl">🏁 準備發車</span>
+            <span class="hud-val" id="hud-rank-val" style="color:var(--gold);">1st / 4</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-lbl">🔄 圈數／計時</span>
+            <span class="hud-val" id="hud-lap-val" style="color:var(--sky);">第 1/2 圈・0.0s</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-lbl">⚡ 即時車速</span>
+            <span class="hud-val" id="hud-speed-val" style="color:var(--emerald);">0 km/h</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-lbl">🎁 持有校園道具</span>
+            <span class="hud-val" id="hud-item-val" style="color:#FEF08A;">尚無道具</span>
+          </div>
+        </div>
+
+        <!-- 60fps 偽 3D 像素賽道主畫布 -->
+        <div class="canvas-stage">
+          <canvas id="race-canvas" aria-label="偽 3D 像素操場卡丁車賽道畫面"></canvas>
+
+          <!-- 開賽大廳＋即時 360° 可拖曳旋轉偽 3D 卡丁車展示台！ -->
+          <div class="stage-overlay" id="title-overlay">
+            <h2 style="margin:0;font-size:clamp(1.08rem,2.6vw,1.42rem);color:var(--gold);font-weight:900;">🏎️ 偽 3D 像素操場卡丁車</h2>
+            <p style="margin:2px 0 0;font-size:0.78rem;color:var(--ink-secondary);">
+              出戰戰車：<strong id="title-kart-name" style="color:var(--gold);">🏎️ 紅白躲避球號</strong>（<span id="title-trophy-cnt">已奪冠 0/12 賽道</span>）
+            </p>
+            <div class="turntable-wrap" id="title-turntable-wrap" title="左右拖曳可 360° 旋轉欣賞偽 3D 像素賽車！">
+              <canvas id="title-turntable" class="turntable-canvas" width="210" height="120"></canvas>
+              <div class="turntable-hint">👆 左右拖曳 360° 旋轉賞車！</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button type="button" class="btn btn-gold" id="btn-start-race" style="font-size:0.98rem;padding:10px 22px;">🏁 開始飆車！（<span id="start-track-badge">第 1 關</span>）</button>
+              <button type="button" class="btn btn-purple" id="btn-start-endless">🎲 無盡隨機亂鬥</button>
+              <button type="button" class="btn btn-sky" id="btn-title-garage">🏎️ 360° 車庫抽車</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 手機／電腦賽車觸控手把 -->
+        <div class="race-controls">
+          <div class="steer-pad" aria-label="左右轉向控制">
+            <button type="button" class="drive-btn" data-key="ArrowLeft">◀ 左轉</button>
+            <button type="button" class="drive-btn" data-key="ArrowRight">右轉 ▶</button>
+          </div>
+          <div class="action-pad">
+            <button type="button" class="drive-btn btn-purple" data-key="DriftBtn" id="btn-drift">🔥 按住甩尾</button>
+            <button type="button" class="drive-btn btn-gold" id="btn-use-item" disabled>🎁 丟道具</button>
+          </div>
+        </div>
+
+        <div class="sub-bar">
+          <span>🎮 鍵盤：<code>←/→</code> 轉向・<code>Shift/Z</code> 甩尾噴火・<code>空白鍵</code> 丟道具（已開自動油門！）</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm" id="btn-toggle-cam">🎥 視角：360°俯視</button>
+            <button type="button" class="btn btn-sm" id="btn-restart-race">🔄 重跑本關</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右欄：3 大盃賽 × 12 關選單 ＋ 無盡隨機賽道 ＋ 速度分級 -->
+      <aside class="cabinet-card" aria-label="盃賽與賽道選擇">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <h2 style="margin:0;font-size:1.02rem;font-weight:900;">🏆 台灣大獎賽（12 關＋無盡）</h2>
+          <label style="font-size:0.75rem;font-weight:800;color:var(--sky);display:flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" id="chk-time-trial" /> ⏱️ 計時刷紀錄
+          </label>
+        </div>
+
+        <!-- 速度分級 50cc / 100cc / 150cc -->
+        <div class="cc-row" role="group" aria-label="速度分級">
+          <button type="button" class="pill-tab" data-cc="50">🐢 50cc 休閒</button>
+          <button type="button" class="pill-tab active" data-cc="100">🔥 100cc 熱血</button>
+          <button type="button" class="pill-tab" data-cc="150">⚡ 150cc 光速</button>
+        </div>
+
+        <!-- 3 大盃賽 ＋ 無盡模式分頁 -->
+        <div class="cup-tabs" role="tablist">
+          <button type="button" class="cup-tab active" data-cup="cup1">🏫 陽光校園盃 (1-4)</button>
+          <button type="button" class="cup-tab" data-cup="cup2">🇹🇼 台灣下課盃 (5-8)</button>
+          <button type="button" class="cup-tab" data-cup="cup3">🌌 傳說校長盃 (9-12)</button>
+          <button type="button" class="cup-tab" data-cup="endless">🎲 無盡隨機賽道 (∞)</button>
+        </div>
+
+        <div class="track-list" id="track-list"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 🏎️ 360° 偽 3D 旋轉車庫＆扭蛋抽車彈窗 -->
+  <div class="modal-backdrop" id="garage-modal" role="dialog" aria-modal="true" aria-labelledby="garage-title">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 id="garage-title" style="margin:0;font-size:1.15rem;">🏎️ 360° 偽 3D 像素車庫＆扭蛋（8 款神車）</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-garage">✕ 關閉</button>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;background:var(--surface-inset);border:1.5px solid var(--gold);border-radius:14px;padding:10px 12px;">
+        <div class="turntable-wrap" id="garage-turntable-wrap" style="margin:0;width:190px;height:110px;">
+          <canvas id="garage-turntable" class="turntable-canvas" width="190" height="110"></canvas>
+          <div class="turntable-hint">👆 拖曳 360° 欣賞立體細節</div>
+        </div>
+        <div style="flex:1;min-width:190px;">
+          <div id="garage-preview-name" style="font-size:1rem;font-weight:900;color:var(--gold);">🏎️ 紅白躲避球號</div>
+          <div id="garage-preview-desc" style="font-size:0.78rem;color:var(--ink-secondary);margin:3px 0 8px;"></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-family:var(--font-num);font-weight:900;color:var(--gold);">金幣：<span id="garage-coins">80</span> 🪙</span>
+            <button type="button" class="btn btn-gold btn-sm" id="btn-pull-kart">🎰 扭蛋抽新車（50 🪙）</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gacha-banner" hidden style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(34,197,94,0.18);border:1.5px solid var(--emerald);font-weight:900;font-size:0.88rem;"></div>
+      <div class="kart-grid" id="kart-grid"></div>
+    </div>
+  </div>
+
+  <!-- 🔧 永久改裝廠 ＋ 🏅 12 項車神成就彈窗 -->
+  <div class="modal-backdrop" id="upgrade-modal" role="dialog" aria-modal="true" aria-labelledby="upg-title">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 id="upg-title" style="margin:0;font-size:1.15rem;">🔧 賽車改裝廠＆🏅 成就獎金</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-upgrades">✕ 關閉</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 10px;background:var(--surface-inset);border:1.5px solid var(--sky);border-radius:11px;padding:8px 12px;font-weight:900;font-size:0.86rem;">
+        <span style="color:var(--gold);font-family:var(--font-num);">目前金幣：<span id="upg-coins">80</span> 🪙</span>
+        <span style="color:var(--emerald);">改裝永久生效，全賽車共用！</span>
+      </div>
+      <div class="cup-tabs" style="margin-bottom:10px;">
+        <button type="button" class="cup-tab active" data-upg-tab="parts">🔧 永久改裝 (5)</button>
+        <button type="button" class="cup-tab" data-upg-tab="ach">🏅 車神成就 (<span id="upg-ach-cnt">0/12</span>)</button>
+      </div>
+      <div id="upg-panel-parts" class="track-list"></div>
+      <div id="upg-panel-ach" class="track-list" hidden></div>
+    </div>
+  </div>
+
+  <!-- 🏆 班級車神排行榜彈窗 -->
+  <div class="modal-backdrop" id="lb-modal" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h3 id="lb-title" style="margin:0;font-size:1.15rem;">🏆 校園卡丁車・車神榮耀榜（Top 10）</h3>
+        <button type="button" class="btn btn-sm" id="btn-close-lb">✕ 關閉</button>
+      </div>
+      <table class="lb-table">
+        <thead>
+          <tr><th>名次</th><th>車手</th><th>賽道</th><th>戰車</th><th>成績</th></tr>
+        </thead>
+        <tbody id="lb-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 🏁 衝線頒獎台彈窗 -->
+  <div class="modal-backdrop" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="res-title">
+    <div class="modal-card" style="text-align:center;">
+      <div id="res-medal" style="font-size:2.6rem;">🏆</div>
+      <h3 id="res-title" style="margin:4px 0 6px;font-size:1.3rem;color:var(--gold);">奪得第 1 名冠軍！</h3>
+      <p id="res-summary" style="margin:0 0 14px;font-size:0.9rem;font-weight:800;color:var(--ink-secondary);"></p>
+
+      <div class="field" style="text-align:left;margin-bottom:12px;">
+        <label for="res-player-name" style="display:block;font-size:0.8rem;font-weight:800;color:var(--ink-muted);margin-bottom:5px;">留下你的班級座號／暱稱，記錄破關秒數！</label>
+        <input type="text" id="res-player-name" maxlength="16" placeholder="例如：503 小宇、六年二班阿傑" />
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="btn btn-gold" id="btn-next-track">➡️ 挑戰下一關！</button>
+        <button type="button" class="btn btn-emerald" id="btn-save-record">🏆 登錄車神榜</button>
+        <button type="button" class="btn btn-sky" id="btn-res-retry">🔄 再跑一次</button>
+        <button type="button" class="btn btn-sm" id="btn-res-garage">🏎️ 車庫改裝</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
